@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiGet, apiPost, ApiError } from "../../lib/api";
-import type { TaskPageResponse } from "../../lib/types";
+import type { TaskPageResponse, TaskStep } from "../../lib/types";
 import { AudioIndicator } from "../components/AudioIndicator";
 import { BiometricIndicator } from "../components/BiometricIndicator";
 import { CohortWaitingBanner } from "../components/CohortWaitingBanner";
@@ -16,6 +16,37 @@ import { useTaskSteps } from "../hooks/useTaskSteps";
 import { useVaEventBridge } from "../hooks/useVaEventBridge";
 import { InterruptedView } from "./InterruptedPage";
 import "../../styles/task.css";
+
+/** The value at a dotted path of the event, as the server's auto-check reads it; undefined if missing. */
+function pathValue(root: unknown, path: string): unknown {
+  let current = root;
+  for (const part of path.split(".")) {
+    if (current === null || typeof current !== "object" || !(part in current)) return undefined;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return current;
+}
+
+/**
+ * The answer of a task in the full layout: the newest VA event that matches the auto_check_on of a
+ * required step, without its `type` and `t` (as the server keeps an event's meta), so that the
+ * task's `next:` rules can branch on what the VA reported when it finished. Matching follows the
+ * server's auto-check: same type, and every `meta` path equal (plain values only). "" without one.
+ */
+function completingEvent(steps: TaskStep[], events: Record<string, unknown>[]): Record<string, unknown> | "" {
+  const triggers = steps.filter((s) => s.required && s.auto_check_on?.event_type).map((s) => s.auto_check_on!);
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i];
+    const matches = triggers.some(
+      (trigger) =>
+        event.type === trigger.event_type &&
+        Object.entries(trigger.meta ?? {}).every(([path, expected]) => pathValue(event, path) === expected),
+    );
+    if (!matches) continue;
+    return Object.fromEntries(Object.entries(event).filter(([key]) => key !== "type" && key !== "t"));
+  }
+  return "";
+}
 
 function formatTimer(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -55,7 +86,17 @@ export function TaskPage() {
   const heartRate = useHeartRateMonitor();
 
   const { checked: checkedSteps, checkedTask, toggle: toggleStep, refresh: refreshSteps } = useTaskSteps(task?.id);
-  useVaEventBridge(data?.iframe_url, refreshSteps);
+  // The VA's events of the task on screen, oldest first (see completingEvent).
+  const vaEvents = useRef<{ task: string | undefined; events: Record<string, unknown>[] }>({ task: undefined, events: [] });
+  const taskId = task?.id;
+  const keepVaEvent = useCallback(
+    (event: Record<string, unknown>) => {
+      if (vaEvents.current.task !== taskId) vaEvents.current = { task: taskId, events: [] };
+      vaEvents.current.events.push(event);
+    },
+    [taskId],
+  );
+  useVaEventBridge(data?.iframe_url, refreshSteps, keepVaEvent);
 
   // ui.va_layout "full": the VA's frame alone fills the window (see UIConfig.va_layout).
   const requiredSteps = (task?.task_steps || []).filter((s) => s.required).map((s) => s.id);
@@ -68,7 +109,9 @@ export function TaskPage() {
   const cohortEtaSeconds = useMultiplayerTaskSync(study?.mode === "multiplayer", data?.task_index, load);
 
   const handleSubmit = useCallback(
-    async (action: "submit" | "skip" | "timeout", value: AnswerValue) => {
+    // A va_interaction task's answer may be any JSON (the server's TaskSubmitRequest), so the
+    // value is wider than the answer form's.
+    async (action: "submit" | "skip" | "timeout", value: AnswerValue | Record<string, unknown>) => {
       setBusy(true);
       setSubmitError(null);
       try {
@@ -86,14 +129,17 @@ export function TaskPage() {
   );
 
   // In the full layout there is no button: the task is submitted once, as soon as the server says
-  // that every required step of this task is ticked. A failed submit is offered again by hand.
+  // that every required step of this task is ticked, with the VA event that ticked it as the
+  // answer. A failed submit is offered again by hand, with the same answer.
   const autoSubmitted = useRef<string | null>(null);
+  const autoAnswer = useRef<Record<string, unknown> | "">("");
   const allRequiredChecked = requiredSteps.every((id) => checkedSteps.has(id));
   useEffect(() => {
     if (!fullVa || !task || busy || autoSubmitted.current === task.id) return;
     if (checkedTask !== task.id || !allRequiredChecked) return;
     autoSubmitted.current = task.id;
-    void handleSubmit("submit", "");
+    autoAnswer.current = completingEvent(task.task_steps || [], vaEvents.current.task === task.id ? vaEvents.current.events : []);
+    void handleSubmit("submit", autoAnswer.current);
   }, [fullVa, task, busy, checkedTask, allRequiredChecked, handleSubmit]);
 
   useEffect(() => {
@@ -145,7 +191,7 @@ export function TaskPage() {
         {submitError && (
           <div className="va-full-error" role="alert">
             <span>{submitError}</span>
-            <button type="button" className="btn primary" disabled={busy} onClick={() => handleSubmit("submit", "")}>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => handleSubmit("submit", autoAnswer.current)}>
               Try again
             </button>
           </div>

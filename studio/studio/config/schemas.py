@@ -135,8 +135,10 @@ class UIConfig(_StrictModel):
     theme: Literal["light", "dark", "auto"] = "light"
     # "full": a va_interaction task shows the VA's frame alone, filling the window, with no task
     # bar, side panel or answer form. Studio submits the task by itself once every required step
-    # is ticked (the VA ticks them through auto_check_on). A task without a required step, or with
-    # a text answer, keeps the panel, since nothing else could end it.
+    # is ticked (the VA ticks them through auto_check_on). The task's answer is then the VA event
+    # that ticked a required step, without its type and t, so `next:` rules can branch on what the
+    # VA reported (e.g. `when: "'skipped' in answer"`). A task without a required step, or with a
+    # text answer, keeps the panel, since nothing else could end it.
     va_layout: Literal["panel", "full"] = "panel"
     # True: the consent button puts the browser into full screen (a browser allows that only on a
     # click), and every task page is covered by a prompt to go back into full screen whenever the

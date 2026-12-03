@@ -1,7 +1,13 @@
 import { useEffect } from "react";
 import { apiPost } from "../../lib/api";
 
-export function useVaEventBridge(iframeUrl: string | null | undefined, onRelayed?: () => void) {
+// `onEvent` sees each VA event before it is relayed to the server, so that a page can keep what the
+// VA reported; `onRelayed` runs once the server has it.
+export function useVaEventBridge(
+  iframeUrl: string | null | undefined,
+  onRelayed?: () => void,
+  onEvent?: (event: Record<string, unknown>) => void,
+) {
   useEffect(() => {
     if (!iframeUrl) return;
     let vaOrigin: string | null = null;
@@ -21,6 +27,7 @@ export function useVaEventBridge(iframeUrl: string | null | undefined, onRelayed
       if (d.kind === "va_event" && d.event && d.event.type) event = d.event;
       else if (d.kind === "user_action" && d.action) event = { type: "user_action", action: d.action };
       if (!event) return;
+      onEvent?.(event);
       try {
         await apiPost("/api/p/va/event", event);
         onRelayed?.();
@@ -30,5 +37,5 @@ export function useVaEventBridge(iframeUrl: string | null | undefined, onRelayed
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [iframeUrl, onRelayed]);
+  }, [iframeUrl, onRelayed, onEvent]);
 }
