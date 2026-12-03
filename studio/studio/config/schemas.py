@@ -138,6 +138,10 @@ class UIConfig(_StrictModel):
     # is ticked (the VA ticks them through auto_check_on). A task without a required step, or with
     # a text answer, keeps the panel, since nothing else could end it.
     va_layout: Literal["panel", "full"] = "panel"
+    # True: the consent button puts the browser into full screen (a browser allows that only on a
+    # click), and every task page is covered by a prompt to go back into full screen whenever the
+    # participant has left it, so that no other tab or window is in view during the study.
+    require_fullscreen: bool = False
 
 
 # ── Task primitives ──────────────────────────────────────────────────────────
