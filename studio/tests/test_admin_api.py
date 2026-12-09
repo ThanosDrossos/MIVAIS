@@ -7,6 +7,7 @@ phases, starting with Phase 1 (auth + studies lifecycle). Uses the same
 from __future__ import annotations
 
 import contextlib
+from datetime import datetime
 
 import pytest
 
@@ -1271,6 +1272,49 @@ class TestSensorIngestTokens:
                 },
             )
             assert push.status_code == 200, push.text
+
+    async def _sensor_session(self, studies_root, suffix: str):
+        from studio.models import Participant, SensorChunk, Session, Study
+        from studio.models.sensor_chunk import SensorSample
+        slug = await _register_smoke_study(studies_root, suffix)
+        study = await Study.find_one(Study.slug == slug)
+        session = await Session(study_id=study.id, status="running").insert()
+        p = await Participant(session_id=session.id, study_id=study.id, anon_id=f"p{suffix}").insert()
+
+        async def chunk(channel: str, seq: int, samples: list[tuple[int, float]], unit: str = "u"):
+            await SensorChunk(
+                session_id=session.id, participant_id=p.id, channel=channel, unit=unit,
+                chunk_seq=seq, batch_started_wall=datetime(2026, 1, 1),
+                t_ms_start=samples[0][0], t_ms_end=samples[-1][0],
+                samples=[SensorSample(t_ms=t, value=v) for t, v in samples],
+            ).insert()
+
+        return session, p, chunk
+
+    async def test_replay_thins_a_long_channel_and_keeps_its_peaks(self, client, studies_root):
+        async with studio_db():
+            from studio.api.analytics_helpers import REPLAY_SENSOR_POINTS, replay_payload
+            session, _p, chunk = await self._sensor_session(studies_root, "-sensorthin")
+            # 200 Hz for 60 s: 12,000 samples in 20 batches, one spike and one dip.
+            for seq in range(20):
+                samples = [(seq * 3000 + i * 5, 0.5) for i in range(600)]
+                if seq == 7:
+                    samples[123] = (samples[123][0], 9.0)
+                if seq == 15:
+                    samples[400] = (samples[400][0], -4.0)
+                await chunk("gaze_x_full", seq, samples)
+            await chunk("blink_ms", 0, [(1000, 240.0), (9000, 260.0)])
+
+            payload = await replay_payload(session)
+            thinned = payload["sensor_channels"]["gaze_x_full"]
+            assert len(thinned) <= REPLAY_SENSOR_POINTS
+            values = [s["value"] for s in thinned]
+            assert max(values) == 9.0 and min(values) == -4.0
+            assert [s["t_ms"] for s in thinned] == sorted(s["t_ms"] for s in thinned)
+            assert thinned[0]["t_ms"] == 0
+            # A short channel comes whole.
+            assert [(s["t_ms"], s["value"]) for s in payload["sensor_channels"]["blink_ms"]] == [
+                (1000, 240.0), (9000, 260.0)]
 
     async def test_push_rejected_after_study_archived(self, client, studies_root):
         async with studio_db():

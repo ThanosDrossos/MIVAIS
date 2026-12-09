@@ -657,6 +657,68 @@ async def compare_studies(study_slugs: list[str], task_id: str | None = None) ->
     }
 
 
+# A sensor channel with more samples than this per participant reaches the replay thinned:
+# the lowest and highest value of each time bucket, so that the strip (1000 units wide) still
+# shows every peak. A 200 Hz channel holds 720,000 samples an hour.
+REPLAY_SENSOR_POINTS = 4000
+
+
+async def replay_sensor_channels(session_id: Any) -> dict[str, list[dict]]:
+    """The session's sensor samples per channel, for the replay. Channels up to
+    REPLAY_SENSOR_POINTS samples per participant come whole; larger ones come as the
+    lowest and highest value of each of REPLAY_SENSOR_POINTS / 2 buckets, both dated
+    at the bucket's first sample. The thinning runs in Mongo, so the samples never
+    pass through Python."""
+    from studio.models import SensorChunk
+
+    collection = SensorChunk.get_motor_collection()
+    spans = await collection.aggregate([
+        {"$match": {"session_id": session_id}},
+        {"$group": {
+            "_id": {"channel": "$channel", "participant_id": "$participant_id"},
+            "n": {"$sum": {"$size": "$samples"}},
+            "t_start": {"$min": "$t_ms_start"},
+            "t_end": {"$max": "$t_ms_end"},
+        }},
+        {"$sort": {"_id.channel": 1}},
+    ]).to_list(None)
+
+    channels: dict[str, list[dict]] = {}
+    for span in spans:
+        channel = span["_id"]["channel"]
+        participant_id = span["_id"]["participant_id"]
+        pid = str(participant_id)
+        bucket = channels.setdefault(channel, [])
+        match = {"session_id": session_id, "channel": channel, "participant_id": participant_id}
+        if span["n"] <= REPLAY_SENSOR_POINTS:
+            cursor = collection.find(match, {"samples": 1}).sort("t_ms_start", 1)
+            async for chunk in cursor:
+                bucket.extend(
+                    {"participant_id": pid, "t_ms": s["t_ms"], "value": s["value"]}
+                    for s in chunk["samples"]
+                )
+            continue
+        width = max(1, -(-(span["t_end"] - span["t_start"] + 1) // (REPLAY_SENSOR_POINTS // 2)))
+        buckets = await collection.aggregate([
+            {"$match": match},
+            {"$unwind": "$samples"},
+            {"$group": {
+                "_id": {"$floor": {"$divide": [{"$subtract": ["$samples.t_ms", span["t_start"]]}, width]}},
+                "t_ms": {"$min": "$samples.t_ms"},
+                "low": {"$min": "$samples.value"},
+                "high": {"$max": "$samples.value"},
+            }},
+            {"$sort": {"_id": 1}},
+        ], allowDiskUse=True).to_list(None)
+        for b in buckets:
+            bucket.append({"participant_id": pid, "t_ms": b["t_ms"], "value": b["low"]})
+            if b["high"] != b["low"]:
+                bucket.append({"participant_id": pid, "t_ms": b["t_ms"], "value": b["high"]})
+    for bucket in channels.values():
+        bucket.sort(key=lambda s: s["t_ms"])
+    return channels
+
+
 async def replay_payload(session: Session) -> dict[str, Any]:
     """Build a single JSON blob the replay viewer streams events from.
 
@@ -828,13 +890,7 @@ async def replay_payload(session: Session) -> dict[str, Any]:
 
     # External sensor samples, flattened per named channel across all of this
     # session's SensorChunk batches — one strip per channel in the replay UI.
-    from studio.models import SensorChunk
-    sensor_chunks = await SensorChunk.find(SensorChunk.session_id == session.id).sort("+t_ms_start").to_list()
-    sensor_channels: dict[str, list[dict]] = {}
-    for c in sensor_chunks:
-        bucket = sensor_channels.setdefault(c.channel, [])
-        for s in c.samples:
-            bucket.append({"participant_id": str(c.participant_id), "t_ms": s.t_ms, "value": s.value})
+    sensor_channels = await replay_sensor_channels(session.id)
 
     if videos:
         t_max = max([t_max] + [int(v["t_ms_end"]) for v in videos])

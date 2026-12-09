@@ -42,9 +42,13 @@ export function SensorChannelStrip({
   const lines = useMemo(() => {
     const innerH = BAND_HEIGHT - PAD_TOP - PAD_BOTTOM;
     return [...byParticipant.entries()].map(([pid, pts]) => {
-      const values = pts.map((p) => p.value);
-      const min = Math.min(...values);
-      const max = Math.max(...values);
+      // A loop, not Math.min(...values): spreading a long channel into one call overflows the stack.
+      let min = Infinity;
+      let max = -Infinity;
+      for (const p of pts) {
+        if (p.value < min) min = p.value;
+        if (p.value > max) max = p.value;
+      }
       const range = Math.max(1e-9, max - min);
       const d = pts
         .map((p, i) => {
