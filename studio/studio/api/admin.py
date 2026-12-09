@@ -33,6 +33,7 @@ from studio.api.analytics_helpers import (
     per_task_drilldown,
     per_task_summary,
     replay_payload,
+    sensor_chunk_out,
     session_recording,
     session_status_breakdown,
     sessions_timeseries,
@@ -2337,6 +2338,38 @@ async def export_session_jsonl(request: Request, session_id: str) -> StreamingRe
         stream(),
         media_type="application/x-ndjson",
         headers={"Content-Disposition": f'attachment; filename="session_{session_id}.jsonl"'},
+    )
+
+
+@router.get("/sessions/{session_id}/export.sensors.jsonl")
+async def export_session_sensors_jsonl(request: Request, session_id: str) -> StreamingResponse:
+    """Every external sensor batch of the session, one per line, by channel,
+    participant and seq. The samples carry session time (t_ms), as in the
+    replay. Streamed from the database, so a long session at a high rate
+    never sits in memory whole."""
+    await _require_admin(request)
+    try:
+        sid = PydanticObjectId(session_id)
+    except Exception:
+        raise HTTPException(400, "Invalid session id")
+    if await Session.get(sid) is None:
+        raise HTTPException(404, "Session not found")
+    from studio.models import SensorChunk
+
+    cursor = (
+        SensorChunk.get_motor_collection()
+        .find({"session_id": sid})
+        .sort([("channel", 1), ("participant_id", 1), ("chunk_seq", 1)])
+    )
+
+    async def stream():
+        async for chunk in cursor:
+            yield json.dumps(sensor_chunk_out(chunk)) + "\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="session_{session_id}_sensors.jsonl"'},
     )
 
 

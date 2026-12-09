@@ -7,6 +7,7 @@ phases, starting with Phase 1 (auth + studies lifecycle). Uses the same
 from __future__ import annotations
 
 import contextlib
+import json
 from datetime import datetime
 
 import pytest
@@ -1315,6 +1316,26 @@ class TestSensorIngestTokens:
             # A short channel comes whole.
             assert [(s["t_ms"], s["value"]) for s in payload["sensor_channels"]["blink_ms"]] == [
                 (1000, 240.0), (9000, 260.0)]
+
+    async def test_sensor_export_streams_every_batch(self, client, studies_root):
+        async with studio_db():
+            await _make_admin()
+            session, p, chunk = await self._sensor_session(studies_root, "-sensorexport")
+            await chunk("pupil_left_mm", 1, [(10, 3.1), (15, 3.2)], unit="mm")
+            await chunk("blink_ms", 0, [(500, 250.0)], unit="ms")
+            await chunk("pupil_left_mm", 0, [(0, 3.0), (5, 3.05)], unit="mm")
+
+            r = await client.get(f"/api/admin/sessions/{session.id}/export.sensors.jsonl")
+            assert r.status_code == 401
+            await _login(client)
+            r = await client.get(f"/api/admin/sessions/{session.id}/export.sensors.jsonl")
+            assert r.status_code == 200
+            lines = [json.loads(line) for line in r.text.splitlines()]
+            assert [(c["channel"], c["seq"]) for c in lines] == [
+                ("blink_ms", 0), ("pupil_left_mm", 0), ("pupil_left_mm", 1)]
+            assert lines[1]["samples"] == [[0, 3.0], [5, 3.05]]
+            assert lines[1]["unit"] == "mm"
+            assert lines[1]["participant_id"] == str(p.id)
 
     async def test_push_rejected_after_study_archived(self, client, studies_root):
         async with studio_db():

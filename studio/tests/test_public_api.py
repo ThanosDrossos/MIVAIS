@@ -154,3 +154,32 @@ class TestReads:
 
             tr = (await client.get(f"/api/v1/sessions/{session.id}/transcript", headers=H)).json()
             assert tr["status"] in ("none", "disabled")
+
+    async def test_sensor_batches(self, client, studies_root):
+        from datetime import datetime
+
+        from studio.models import Participant, SensorChunk
+        from studio.models.sensor_chunk import SensorSample
+        async with studio_db():
+            token = await _make_admin_and_key(client)
+            _study, session, _p = await _seed_study_session(studies_root)
+            p = await Participant.find_one(Participant.session_id == session.id)
+            for channel, seq, t0 in (("gaze_x_full", 0, 0), ("gaze_x_full", 1, 3000), ("blink_ms", 0, 500)):
+                await SensorChunk(
+                    session_id=session.id, participant_id=p.id, channel=channel, unit="u",
+                    chunk_seq=seq, batch_started_wall=datetime(2026, 1, 1),
+                    t_ms_start=t0, t_ms_end=t0 + 5,
+                    samples=[SensorSample(t_ms=t0, value=0.1), SensorSample(t_ms=t0 + 5, value=0.2)],
+                ).insert()
+            H = {"Authorization": f"Bearer {token}"}
+            url = f"/api/v1/sessions/{session.id}/sensors"
+            assert (await client.get(url)).status_code == 401
+            body = (await client.get(url, headers=H)).json()
+            assert body["total"] == 3
+            assert [(c["channel"], c["seq"]) for c in body["chunks"]] == [
+                ("blink_ms", 0), ("gaze_x_full", 0), ("gaze_x_full", 1)]
+            assert body["chunks"][1]["samples"] == [[0, 0.1], [5, 0.2]]
+            only = (await client.get(url, headers=H, params={"channel": "gaze_x_full", "after_t_ms": 100})).json()
+            assert [c["seq"] for c in only["chunks"]] == [1]
+            page = (await client.get(url, headers=H, params={"limit": 1, "offset": 1})).json()
+            assert [c["channel"] for c in page["chunks"]] == ["gaze_x_full"]

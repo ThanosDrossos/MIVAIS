@@ -227,6 +227,41 @@ async def v1_session_events(
     })
 
 
+@router.get("/sessions/{session_id}/sensors")
+async def v1_session_sensors(
+    request: Request,
+    session_id: str,
+    channel: str | None = None,
+    after_t_ms: int | None = None,
+    limit: int = Query(200, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
+) -> JSONResponse:
+    """The session's external sensor batches (``POST /ingest/sensor-chunk``),
+    by channel, participant and seq, samples as ``[t_ms, value]`` in session
+    time. Paginated by batch; ``after_t_ms`` keeps batches that end after it,
+    for incremental pulls of a running session."""
+    await _require_key(request)
+    session = await _get_session_or_404(session_id)
+    from studio.api.analytics_helpers import sensor_chunk_out
+    from studio.models import SensorChunk
+
+    query: dict[str, Any] = {"session_id": session.id}
+    if channel:
+        query["channel"] = channel
+    if after_t_ms is not None:
+        query["t_ms_end"] = {"$gt": after_t_ms}
+    collection = SensorChunk.get_motor_collection()
+    total = await collection.count_documents(query)
+    cursor = (
+        collection.find(query)
+        .sort([("channel", 1), ("participant_id", 1), ("chunk_seq", 1)])
+        .skip(offset)
+        .limit(limit)
+    )
+    chunks = [sensor_chunk_out(chunk) async for chunk in cursor]
+    return JSONResponse({"total": total, "limit": limit, "offset": offset, "chunks": chunks})
+
+
 @router.get("/sessions/{session_id}/answers")
 async def v1_session_answers(request: Request, session_id: str) -> JSONResponse:
     """Every participant's task runs: answers, scores, timings, checked steps."""

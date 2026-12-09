@@ -663,6 +663,20 @@ async def compare_studies(study_slugs: list[str], task_id: str | None = None) ->
 REPLAY_SENSOR_POINTS = 4000
 
 
+def sensor_chunk_out(chunk: dict[str, Any]) -> dict[str, Any]:
+    """One stored sensor batch, from the raw document; samples as [t_ms, value]."""
+    return {
+        "participant_id": str(chunk["participant_id"]),
+        "channel": chunk["channel"],
+        "unit": chunk.get("unit"),
+        "seq": chunk["chunk_seq"],
+        "batch_started_wall": chunk["batch_started_wall"].isoformat(),
+        "t_ms_start": chunk.get("t_ms_start"),
+        "t_ms_end": chunk.get("t_ms_end"),
+        "samples": [[s["t_ms"], s["value"]] for s in chunk.get("samples", [])],
+    }
+
+
 async def replay_sensor_channels(session_id: Any) -> dict[str, list[dict]]:
     """The session's sensor samples per channel, for the replay. Channels up to
     REPLAY_SENSOR_POINTS samples per participant come whole; larger ones come as the

@@ -205,6 +205,13 @@ export function SessionDetailPage() {
           <a className="btn ghost" href={`/api/admin/sessions/${id}/export.csv`}>
             CSV
           </a>
+          <a
+            className="btn ghost"
+            href={`/api/admin/sessions/${id}/export.sensors.jsonl`}
+            title="External sensor samples, one batch per line"
+          >
+            Sensors
+          </a>
           <button
             type="button"
             className="btn danger"
