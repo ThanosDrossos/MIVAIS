@@ -17,6 +17,13 @@ import { useVaEventBridge } from "../hooks/useVaEventBridge";
 import { InterruptedView } from "./InterruptedPage";
 import "../../styles/task.css";
 
+/**
+ * What the VA's frame may use. The local network names let an online VA read a sensor's live stream
+ * on the participant's own computer (an eye tracker's adapter on 127.0.0.1): without them, Chrome
+ * denies it at once and never asks. Both names, as Chrome versions differ in which one they read.
+ */
+const VA_FRAME_ALLOW = "fullscreen; camera; local-network-access; loopback-network";
+
 /** The value at a dotted path of the event, as the server's auto-check reads it; undefined if missing. */
 function pathValue(root: unknown, path: string): unknown {
   let current = root;
@@ -187,7 +194,7 @@ export function TaskPage() {
         <AudioIndicator state={audioRecorder.state} queuedCount={audioRecorder.queuedCount} />
         {biometricEnabled && <BiometricIndicator status={heartRate.status} bpm={heartRate.bpm} />}
         {data.waiting_for_cohort && <CohortWaitingBanner secondsRemaining={cohortEtaSeconds} />}
-        <iframe className="va-full-frame" id="va-iframe" src={data.iframe_url ?? undefined} title="Visual Analytics System" allow="fullscreen; camera" />
+        <iframe className="va-full-frame" id="va-iframe" src={data.iframe_url ?? undefined} title="Visual Analytics System" allow={VA_FRAME_ALLOW} />
         {submitError && (
           <div className="va-full-error" role="alert">
             <span>{submitError}</span>
@@ -273,7 +280,7 @@ export function TaskPage() {
         {isVa ? (
           <div className="va-body">
             <div className={`va-stage ${isFullscreen ? "is-fullscreen" : ""}`} id="va-stage" ref={stageRef}>
-              <iframe className="va-iframe" id="va-iframe" src={data.iframe_url ?? undefined} title="Visual Analytics System" allow="fullscreen; camera" />
+              <iframe className="va-iframe" id="va-iframe" src={data.iframe_url ?? undefined} title="Visual Analytics System" allow={VA_FRAME_ALLOW} />
             </div>
             <aside className="va-side">
               <div className="va-side-scroll">
