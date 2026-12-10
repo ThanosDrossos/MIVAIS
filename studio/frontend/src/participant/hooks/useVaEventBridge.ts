@@ -1,6 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { apiPost } from "../../lib/api";
+import { inOrder } from "../../lib/inOrder";
 
+// The server drops an event that arrives after its task ended, and the event that ends a task is
+// the VA's last one. So events are relayed in the order the VA sent them, one after the other.
 // `onEvent` sees each VA event before it is relayed to the server, so that a page can keep what the
 // VA reported; `onRelayed` runs once the server has it.
 export function useVaEventBridge(
@@ -8,6 +11,8 @@ export function useVaEventBridge(
   onRelayed?: () => void,
   onEvent?: (event: Record<string, unknown>) => void,
 ) {
+  // Kept over a change of task, so that the last events of one task go out before the next one's.
+  const relay = useRef(inOrder());
   useEffect(() => {
     if (!iframeUrl) return;
     let vaOrigin: string | null = null;
@@ -17,7 +22,7 @@ export function useVaEventBridge(
       vaOrigin = null;
     }
 
-    const handler = async (ev: MessageEvent) => {
+    const handler = (ev: MessageEvent) => {
       if (vaOrigin && ev.origin !== vaOrigin) return;
       const d = ev.data as
         | { source?: string; kind?: string; event?: { type?: string }; action?: unknown }
@@ -28,12 +33,14 @@ export function useVaEventBridge(
       else if (d.kind === "user_action" && d.action) event = { type: "user_action", action: d.action };
       if (!event) return;
       onEvent?.(event);
-      try {
-        await apiPost("/api/p/va/event", event);
-        onRelayed?.();
-      } catch {
-        // network hiccup — the periodic step poll will catch up
-      }
+      relay.current(async () => {
+        try {
+          await apiPost("/api/p/va/event", event);
+          onRelayed?.();
+        } catch {
+          // network hiccup — the periodic step poll will catch up
+        }
+      });
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
