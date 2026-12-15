@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiGet, apiPost } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { BiometricResponse, NextResponse } from "../../lib/types";
 import { ParticipantCard } from "../components/ParticipantCard";
 import { useHeartRateMonitor } from "../hooks/useHeartRateMonitor";
 
 export function BiometricPage() {
   const navigate = useNavigate();
+  const t = useT();
   const [data, setData] = useState<BiometricResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,22 +47,23 @@ export function BiometricPage() {
   if (!data || !data.study) {
     return (
       <ParticipantCard wide>
-        <p className="muted">Loading…</p>
+        <p className="muted">{t("Loading…")}</p>
       </ParticipantCard>
     );
   }
 
   return (
     <ParticipantCard wide>
-      <p className="muted small p-eyebrow">Heart-rate monitor</p>
+      <p className="muted small p-eyebrow">{t("Heart-rate monitor")}</p>
       <h1 style={{ marginTop: 4 }}>{data.study.name}</h1>
 
       {supported ? (
         <>
           <p className="p-prose">
-            This study can record your heart rate alongside your other activity. If you have a Bluetooth heart-rate
-            strap or fitness tracker, click below and choose it from your browser's device picker. This step is{" "}
-            <strong>optional</strong> — you can skip it and continue either way.
+            {t(
+              "This study can record your heart rate alongside your other activity. If you have a Bluetooth heart-rate strap or fitness tracker, click below and choose it from your browser's device picker. This step is",
+            )}{" "}
+            <strong>{t("optional")}</strong> {t("— you can skip it and continue either way.")}
           </p>
           <form
             onSubmit={(e) => {
@@ -70,24 +73,25 @@ export function BiometricPage() {
             style={{ marginTop: 28, display: "flex", gap: 10 }}
           >
             <button type="submit" className="btn primary" disabled={busy || status === "connecting"} style={{ padding: "10px 18px" }}>
-              {status === "connecting" ? "Connecting…" : "Connect heart-rate monitor"}
+              {status === "connecting" ? t("Connecting…") : t("Connect heart-rate monitor")}
             </button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => submit("skipped")}>
-              Skip
+              {t("Skip")}
             </button>
           </form>
-          {error && <div className="rec-error" style={{ marginTop: 12 }}>{error}</div>}
+          {error && <div className="rec-error" style={{ marginTop: 12 }}>{t(error)}</div>}
           {status === "connected" && bpm != null && (
             <p className="muted small" style={{ marginTop: 12 }}>
-              Connected — reading {bpm} bpm.
+              {t("Connected — reading {bpm} bpm.", { bpm })}
             </p>
           )}
         </>
       ) : (
         <>
           <p className="p-prose">
-            This study can record heart-rate data, but your browser doesn't support connecting Bluetooth devices.
-            You can continue without it.
+            {t(
+              "This study can record heart-rate data, but your browser doesn't support connecting Bluetooth devices. You can continue without it.",
+            )}
           </p>
           <form
             onSubmit={(e) => {
@@ -97,7 +101,7 @@ export function BiometricPage() {
             style={{ marginTop: 28, display: "flex", gap: 10 }}
           >
             <button type="submit" className="btn primary" disabled={busy} style={{ padding: "10px 18px" }}>
-              Continue →
+              {t("Continue →")}
             </button>
           </form>
         </>

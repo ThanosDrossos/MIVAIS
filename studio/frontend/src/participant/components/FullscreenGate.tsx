@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { useT } from "../../lib/i18n";
 
 /** Puts the page into full screen; a browser allows this only inside a click or key press. */
 export function enterFullscreen(): void {
@@ -12,6 +13,7 @@ export function enterFullscreen(): void {
  * API is not blocked.
  */
 export function FullscreenGate({ required }: { required: boolean }) {
+  const t = useT();
   const titleId = useId();
   const [inFullscreen, setInFullscreen] = useState(() => document.fullscreenElement !== null);
 
@@ -25,10 +27,10 @@ export function FullscreenGate({ required }: { required: boolean }) {
   return (
     <div className="fullscreen-gate" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div className="fullscreen-gate-card">
-        <h2 id={titleId}>Full screen</h2>
-        <p>This study runs in full screen, so that only the study is on the screen.</p>
+        <h2 id={titleId}>{t("Full screen")}</h2>
+        <p>{t("This study runs in full screen, so that only the study is on the screen.")}</p>
         <button type="button" className="btn primary" autoFocus onClick={enterFullscreen}>
-          Continue in full screen
+          {t("Continue in full screen")}
         </button>
       </div>
     </div>

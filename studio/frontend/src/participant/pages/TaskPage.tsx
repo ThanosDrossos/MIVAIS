@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiGet, apiPost, ApiError } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { TaskPageResponse, TaskStep } from "../../lib/types";
 import { AudioIndicator } from "../components/AudioIndicator";
 import { BiometricIndicator } from "../components/BiometricIndicator";
@@ -63,6 +64,7 @@ function formatTimer(seconds: number): string {
 
 export function TaskPage() {
   const navigate = useNavigate();
+  const t = useT();
   const [data, setData] = useState<TaskPageResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -194,12 +196,12 @@ export function TaskPage() {
         <AudioIndicator state={audioRecorder.state} queuedCount={audioRecorder.queuedCount} />
         {biometricEnabled && <BiometricIndicator status={heartRate.status} bpm={heartRate.bpm} />}
         {data.waiting_for_cohort && <CohortWaitingBanner secondsRemaining={cohortEtaSeconds} />}
-        <iframe className="va-full-frame" id="va-iframe" src={data.iframe_url ?? undefined} title="Visual Analytics System" allow={VA_FRAME_ALLOW} />
+        <iframe className="va-full-frame" id="va-iframe" src={data.iframe_url ?? undefined} title={t("Visual Analytics System")} allow={VA_FRAME_ALLOW} />
         {submitError && (
           <div className="va-full-error" role="alert">
-            <span>{submitError}</span>
+            <span>{t(submitError)}</span>
             <button type="button" className="btn primary" disabled={busy} onClick={() => handleSubmit("submit", autoAnswer.current)}>
-              Try again
+              {t("Try again")}
             </button>
           </div>
         )}
@@ -250,7 +252,7 @@ export function TaskPage() {
           {!!ui.show_progress_bar && (
             <div className="progress">
               <span className="progress-label muted small">
-                Task {taskIndex + 1} of {totalTasks}
+                {t("Task {n} of {total}", { n: taskIndex + 1, total: totalTasks })}
               </span>
               <div className="progress-track">
                 <div className="progress-fill" style={{ width: `${Math.floor(((taskIndex + 1) / totalTasks) * 100)}%` }} />
@@ -264,8 +266,8 @@ export function TaskPage() {
               </div>
             )}
             {isVa && (
-              <button type="button" className="btn ghost" title="Fullscreen the VA system" onClick={toggleFullscreen}>
-                <span className="icon">⤢</span> Fullscreen
+              <button type="button" className="btn ghost" title={t("Fullscreen the VA system")} onClick={toggleFullscreen}>
+                <span className="icon">⤢</span> {t("Fullscreen")}
               </button>
             )}
           </div>
@@ -273,14 +275,14 @@ export function TaskPage() {
 
         {submitError && (
           <div className="alert error" style={{ margin: "12px 22px" }}>
-            {submitError}
+            {t(submitError)}
           </div>
         )}
 
         {isVa ? (
           <div className="va-body">
             <div className={`va-stage ${isFullscreen ? "is-fullscreen" : ""}`} id="va-stage" ref={stageRef}>
-              <iframe className="va-iframe" id="va-iframe" src={data.iframe_url ?? undefined} title="Visual Analytics System" allow={VA_FRAME_ALLOW} />
+              <iframe className="va-iframe" id="va-iframe" src={data.iframe_url ?? undefined} title={t("Visual Analytics System")} allow={VA_FRAME_ALLOW} />
             </div>
             <aside className="va-side">
               <div className="va-side-scroll">
@@ -290,7 +292,7 @@ export function TaskPage() {
                 {answerForm}
                 {stepsVisible && (
                   <section className="va-side-steps">
-                    <h4>Steps</h4>
+                    <h4>{t("Steps")}</h4>
                     {stepsList}
                   </section>
                 )}
@@ -307,7 +309,7 @@ export function TaskPage() {
             <section className="task-main">{answerForm}</section>
             {stepsVisible && (
               <aside className="task-steps">
-                <h3>Steps</h3>
+                <h3>{t("Steps")}</h3>
                 {stepsList}
               </aside>
             )}

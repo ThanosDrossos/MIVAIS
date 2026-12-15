@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiPost, ApiError } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { NextResponse } from "../../lib/types";
 import { ParticipantCard } from "../components/ParticipantCard";
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const t = useT();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,10 +33,10 @@ export function LandingPage() {
         <span className="mark" />
         <strong>MIVAIS Studio</strong>
       </div>
-      <h1>Join a study</h1>
-      <p className="muted">Enter the code your researcher gave you.</p>
+      <h1>{t("Join a study")}</h1>
+      <p className="muted">{t("Enter the code your researcher gave you.")}</p>
 
-      {error && <div className="alert error">{error}</div>}
+      {error && <div className="alert error">{t(error)}</div>}
 
       <form onSubmit={onSubmit} autoComplete="off" className="form-card" style={{ marginTop: 18 }}>
         <input
@@ -48,12 +50,12 @@ export function LandingPage() {
           className="p-code-input"
         />
         <button type="submit" className="btn primary" disabled={busy} style={{ padding: "12px 16px" }}>
-          Continue →
+          {t("Continue →")}
         </button>
       </form>
 
       <p className="muted small" style={{ marginTop: 20, textAlign: "center" }}>
-        Got a question? Get in touch with the researcher who shared the code.
+        {t("Got a question? Get in touch with the researcher who shared the code.")}
       </p>
     </ParticipantCard>
   );

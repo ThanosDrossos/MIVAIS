@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { apiGet } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { FinishResponse } from "../../lib/types";
 import { ParticipantCard } from "../components/ParticipantCard";
 
 function CompletionCode({ code }: { code: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <div style={{ marginTop: 16 }}>
       <p className="muted small" style={{ marginBottom: 6 }}>
-        Your completion code
+        {t("Your completion code")}
       </p>
       <div style={{ display: "flex", gap: 8, justifyContent: "center", alignItems: "center" }}>
         <code
@@ -27,7 +29,7 @@ function CompletionCode({ code }: { code: string }) {
             );
           }}
         >
-          {copied ? "Copied ✓" : "Copy"}
+          {copied ? t("Copied ✓") : t("Copy")}
         </button>
       </div>
     </div>
@@ -35,6 +37,7 @@ function CompletionCode({ code }: { code: string }) {
 }
 
 export function FinishPage() {
+  const t = useT();
   const [res, setRes] = useState<FinishResponse | null>(null);
   const [redirecting, setRedirecting] = useState(false);
 
@@ -65,7 +68,7 @@ export function FinishPage() {
   if (!res) {
     return (
       <ParticipantCard centered>
-        <p className="muted">One moment…</p>
+        <p className="muted">{t("One moment…")}</p>
       </ParticipantCard>
     );
   }
@@ -73,12 +76,11 @@ export function FinishPage() {
   if (redirecting && res.external_redirect) {
     return (
       <ParticipantCard centered>
-        <h1 style={{ marginTop: 0 }}>Thank you</h1>
-        <p className="muted">Returning you to the study platform…</p>
+        <h1 style={{ marginTop: 0 }}>{t("Thank you")}</h1>
+        <p className="muted">{t("Returning you to the study platform…")}</p>
         {res.completion_code && <CompletionCode code={res.completion_code} />}
         <p className="muted small" style={{ marginTop: 16 }}>
-          Not redirected?{" "}
-          <a href={res.external_redirect}>Click here to complete the study</a>.
+          {t("Not redirected?")} <a href={res.external_redirect}>{t("Click here to complete the study")}</a>.
         </p>
       </ParticipantCard>
     );
@@ -91,11 +93,11 @@ export function FinishPage() {
           <path d="M20 6L9 17l-5-5" />
         </svg>
       </div>
-      <h1 style={{ marginTop: 0 }}>Thank you</h1>
-      <p>Your responses have been recorded.</p>
+      <h1 style={{ marginTop: 0 }}>{t("Thank you")}</h1>
+      <p>{t("Your responses have been recorded.")}</p>
       {res.completion_code && <CompletionCode code={res.completion_code} />}
       <p className="muted small" style={{ marginTop: 12 }}>
-        You may now close this tab.
+        {t("You may now close this tab.")}
       </p>
     </ParticipantCard>
   );

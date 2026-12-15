@@ -1,12 +1,14 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiGet, apiPost } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { NextResponse, RoleOption, RolePickerResponse } from "../../lib/types";
 import { ParticipantCard } from "../components/ParticipantCard";
 import { useRoleState } from "../hooks/useRoleState";
 
 export function RolePickerPage() {
   const navigate = useNavigate();
+  const t = useT();
   const [data, setData] = useState<RolePickerResponse | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [full, setFull] = useState(false);
@@ -49,23 +51,22 @@ export function RolePickerPage() {
   if (!data) {
     return (
       <ParticipantCard wide>
-        <p className="muted">Loading…</p>
+        <p className="muted">{t("Loading…")}</p>
       </ParticipantCard>
     );
   }
 
   return (
     <ParticipantCard wide>
-      <p className="muted small p-eyebrow">Role selection</p>
-      <h1 style={{ marginTop: 4 }}>Pick your role</h1>
+      <p className="muted small p-eyebrow">{t("Role selection")}</p>
+      <h1 style={{ marginTop: 4 }}>{t("Pick your role")}</h1>
       <p className="muted">
-        Your researcher set up this study with multiple roles. Choose the one you've been asked to
-        play.
+        {t("Your researcher set up this study with multiple roles. Choose the one you've been asked to play.")}
       </p>
 
       {full && (
         <div className="alert error" style={{ marginTop: 16 }}>
-          That role was just filled by someone else. Pick another.
+          {t("That role was just filled by someone else. Pick another.")}
         </div>
       )}
 
@@ -94,12 +95,15 @@ export function RolePickerPage() {
                 <div className="muted small" style={{ marginTop: 10 }}>
                   {r.capacity ? (
                     isFull ? (
-                      <span className="chip warn">full</span>
+                      <span className="chip warn">{t("full")}</span>
                     ) : (
-                      `${r.available} of ${r.capacity} slot${r.capacity === 1 ? "" : "s"} left`
+                      t(r.capacity === 1 ? "{available} of {capacity} slot left" : "{available} of {capacity} slots left", {
+                        available: String(r.available),
+                        capacity: r.capacity,
+                      })
                     )
                   ) : (
-                    "unlimited slots"
+                    t("unlimited slots")
                   )}
                 </div>
               </div>
@@ -107,7 +111,7 @@ export function RolePickerPage() {
           );
         })}
         <button type="submit" className="btn primary role-confirm" disabled={busy || !selected}>
-          Confirm role
+          {t("Confirm role")}
         </button>
       </form>
     </ParticipantCard>

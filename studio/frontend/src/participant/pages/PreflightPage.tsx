@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { apiGet } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { PreflightResponse } from "../../lib/types";
 import { ParticipantCard } from "../components/ParticipantCard";
 
@@ -17,8 +18,9 @@ function CheckItem({
   okLabel: string;
   failLabel: string;
 }) {
+  const t = useT();
   const cls = ok === null ? "" : ok ? "ok" : "fail";
-  const status = ok === null ? "checking…" : ok ? okLabel : failLabel;
+  const status = ok === null ? t("checking…") : ok ? okLabel : failLabel;
   return (
     <li className={`check ${cls}`}>
       <span className="dot" />
@@ -31,6 +33,7 @@ function CheckItem({
 export function PreflightPage() {
   const { code = "" } = useParams();
   const { search } = useLocation();
+  const t = useT();
   const [data, setData] = useState<PreflightResponse | null>(null);
   const [browserOk, setBrowserOk] = useState<CheckState>(null);
   const [micState, setMicState] = useState<CheckState>(null);
@@ -63,26 +66,36 @@ export function PreflightPage() {
   if (!data) {
     return (
       <ParticipantCard wide>
-        <p className="muted">Loading…</p>
+        <p className="muted">{t("Loading…")}</p>
       </ParticipantCard>
     );
   }
 
   return (
     <ParticipantCard wide>
-      <p className="muted small p-eyebrow">System check</p>
-      <h1 style={{ marginTop: 4 }}>{data.study?.name ?? "Join a study"}</h1>
-      <p className="muted">Before you join, we'll verify a few things your browser needs.</p>
+      <p className="muted small p-eyebrow">{t("System check")}</p>
+      <h1 style={{ marginTop: 4 }}>{data.study?.name ?? t("Join a study")}</h1>
+      <p className="muted">{t("Before you join, we'll verify a few things your browser needs.")}</p>
 
       <ul className="check-list">
-        <CheckItem ok={data.valid_code} label="Access code" okLabel="valid" failLabel="invalid or expired" />
-        <CheckItem ok={browserOk} label="Browser support" okLabel="ok" failLabel="fetch/WebSocket missing" />
+        <CheckItem
+          ok={data.valid_code}
+          label={t("Access code")}
+          okLabel={t("valid")}
+          failLabel={t("invalid or expired")}
+        />
+        <CheckItem
+          ok={browserOk}
+          label={t("Browser support")}
+          okLabel={t("ok")}
+          failLabel={t("fetch/WebSocket missing")}
+        />
         {data.audio_required && (
           <CheckItem
             ok={micState}
-            label="Microphone permission"
-            okLabel="granted"
-            failLabel="denied or unavailable"
+            label={t("Microphone permission")}
+            okLabel={t("granted")}
+            failLabel={t("denied or unavailable")}
           />
         )}
       </ul>
@@ -96,10 +109,10 @@ export function PreflightPage() {
             if (!data.valid_code) e.preventDefault();
           }}
         >
-          Continue to study →
+          {t("Continue to study →")}
         </Link>
         <Link to="/" className="btn ghost">
-          Back
+          {t("Back")}
         </Link>
       </div>
     </ParticipantCard>

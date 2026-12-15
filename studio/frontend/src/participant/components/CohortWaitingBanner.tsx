@@ -1,3 +1,5 @@
+import { useT } from "../../lib/i18n";
+
 function fmtCountdown(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const m = Math.floor(s / 60);
@@ -6,16 +8,17 @@ function fmtCountdown(seconds: number): string {
 }
 
 export function CohortWaitingBanner({ secondsRemaining }: { secondsRemaining?: number | null }) {
+  const t = useT();
   const hasEta = typeof secondsRemaining === "number";
   return (
     <div className="cohort-waiting-banner">
       <span className="pulse" />
       <span>
-        You&apos;re done. Waiting for the rest of the cohort to finish this task
+        {t("You're done. Waiting for the rest of the cohort to finish this task")}
         {hasEta ? (
           <>
             {" "}
-            — the researcher will release it, or it auto-advances in <strong>{fmtCountdown(secondsRemaining)}</strong>
+            {t("— the researcher will release it, or it auto-advances in")} <strong>{fmtCountdown(secondsRemaining)}</strong>
           </>
         ) : (
           "…"

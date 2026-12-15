@@ -1,3 +1,4 @@
+import { useT } from "../../lib/i18n";
 import type { TaskStep } from "../../lib/types";
 
 export function TaskStepsList({
@@ -9,6 +10,7 @@ export function TaskStepsList({
   checked: Set<string>;
   onToggle: (stepId: string, checked: boolean) => void;
 }) {
+  const t = useT();
   return (
     <ol className="task-steps-list">
       {steps.map((step) => {
@@ -25,9 +27,9 @@ export function TaskStepsList({
               />
               <span>
                 {step.label}
-                {step.required && <span className="muted small"> (required)</span>}
-                {mode === "auto" && <span className="chip auto-check">auto validated</span>}
-                {mode === "either" && <span className="chip auto-check">auto or click</span>}
+                {step.required && <span className="muted small"> {t("(required)")}</span>}
+                {mode === "auto" && <span className="chip auto-check">{t("auto validated")}</span>}
+                {mode === "either" && <span className="chip auto-check">{t("auto or click")}</span>}
               </span>
             </label>
           </li>

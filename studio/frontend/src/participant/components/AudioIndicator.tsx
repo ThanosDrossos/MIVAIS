@@ -1,3 +1,4 @@
+import { useT } from "../../lib/i18n";
 import type { AudioIndicatorState } from "../hooks/useAudioRecorder";
 
 const LABELS: Record<AudioIndicatorState, string> = {
@@ -10,8 +11,9 @@ const LABELS: Record<AudioIndicatorState, string> = {
 };
 
 export function AudioIndicator({ state, queuedCount }: { state: AudioIndicatorState; queuedCount: number }) {
+  const t = useT();
   if (state === "idle") return null;
-  const label = state === "recording" && queuedCount > 0 ? `Recording · ${queuedCount} queued` : LABELS[state];
+  const label = state === "recording" && queuedCount > 0 ? t("Recording · {n} queued", { n: queuedCount }) : t(LABELS[state]);
   return (
     <div className="audio-indicator" data-state={state}>
       <span className="audio-dot" />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiGet, apiPost } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { Participant, Study } from "../../lib/types";
 import { BiometricIndicator } from "../components/BiometricIndicator";
 import { useHeartRateMonitor } from "../hooks/useHeartRateMonitor";
@@ -15,6 +16,7 @@ interface RunShellResponse {
 
 export function RunShellPage() {
   const navigate = useNavigate();
+  const t = useT();
   const [data, setData] = useState<RunShellResponse | null>(null);
   const [innerSrc, setInnerSrc] = useState<string | null>(null);
   const [declined, setDeclined] = useState(false);
@@ -57,7 +59,7 @@ export function RunShellPage() {
   const { study } = data;
   const showOverlay = !innerSrc || (state !== "recording" && !declined);
   const indicatorState = state === "recording" ? "recording" : state === "stopped" || state === "error" ? "stopped" : "idle";
-  const indicatorLabel = state === "recording" ? "Recording" : state === "stopped" ? "Recording stopped" : "Not recording";
+  const indicatorLabel = t(state === "recording" ? "Recording" : state === "stopped" ? "Recording stopped" : "Not recording");
 
   return (
     <div className="rec-shell">
@@ -70,16 +72,17 @@ export function RunShellPage() {
       {showOverlay && (
         <div className="rec-overlay">
           <main className="p-card rec-card">
-            <p className="muted small p-eyebrow">Recording</p>
+            <p className="muted small p-eyebrow">{t("Recording")}</p>
             <h1 style={{ marginTop: 4 }}>{study?.name}</h1>
             <p style={{ marginTop: 16, lineHeight: 1.6 }}>
-              This session will be <strong>{wantMic ? "screen and microphone recorded" : "screen recorded"}</strong>{" "}
-              for research analysis. When you click below, your browser will ask which screen or tab to share —
-              please choose <strong>&ldquo;This Tab&rdquo;</strong>
-              {wantMic ? " and keep your microphone on" : ""}.
+              {t("This session will be")}{" "}
+              <strong>{t(wantMic ? "screen and microphone recorded" : "screen recorded")}</strong>{" "}
+              {t("for research analysis. When you click below, your browser will ask which screen or tab to share — please choose")}{" "}
+              <strong>{t("“This Tab”")}</strong>
+              {wantMic ? ` ${t("and keep your microphone on")}` : ""}.
             </p>
             <p className="muted small" style={{ marginTop: 10 }}>
-              The recording is stored securely and is only viewable by the research team.
+              {t("The recording is stored securely and is only viewable by the research team.")}
             </p>
             <button
               type="button"
@@ -88,17 +91,17 @@ export function RunShellPage() {
               disabled={!supported || state === "requesting"}
               onClick={onStart}
             >
-              Start recording &amp; begin →
+              {t("Start recording & begin →")}
             </button>
             {error && (
               <div className="rec-error">
-                {error}
+                {t(error)}
                 <div style={{ marginTop: 12, display: "flex", gap: 8, justifyContent: "center" }}>
                   <button type="button" className="btn ghost" onClick={onDeclineContinue}>
-                    Continue without recording
+                    {t("Continue without recording")}
                   </button>
                   <button type="button" className="btn ghost" onClick={onDeclineEnd}>
-                    End my participation
+                    {t("End my participation")}
                   </button>
                 </div>
               </div>

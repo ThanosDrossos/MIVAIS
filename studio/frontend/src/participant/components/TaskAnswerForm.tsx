@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useT } from "../../lib/i18n";
 import type { Task } from "../../lib/types";
 
 export type AnswerValue = string | number | string[] | Record<string, number> | null;
@@ -40,6 +41,7 @@ export function TaskAnswerForm({
   onSubmit: (action: "submit" | "skip", value: AnswerValue) => void;
   onAnswerChange?: (value: AnswerValue) => void;
 }) {
+  const t = useT();
   const [value, setValue] = useState<AnswerValue>(() => defaultValueFor(task));
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function TaskAnswerForm({
     <form onSubmit={handleSubmit} className="task-form">
       {task.type === "info_screen" && (
         <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-          {task.continue_label || "Continue"}
+          {task.continue_label || t("Continue")}
         </button>
       )}
 
@@ -81,7 +83,7 @@ export function TaskAnswerForm({
             ))}
           </fieldset>
           <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-            Submit
+            {t("Submit")}
           </button>
         </>
       )}
@@ -111,7 +113,7 @@ export function TaskAnswerForm({
             })}
           </fieldset>
           <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-            Submit
+            {t("Submit")}
           </button>
         </>
       )}
@@ -154,7 +156,7 @@ export function TaskAnswerForm({
             })}
           </div>
           <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-            Submit
+            {t("Submit")}
           </button>
         </>
       )}
@@ -189,7 +191,7 @@ export function TaskAnswerForm({
                 max={hi}
                 step={step}
                 value={unset ? (lo + hi) / 2 : (value as number)}
-                aria-valuetext={unset ? "No answer yet" : `${value}${task.unit ? ` ${task.unit}` : ""}`}
+                aria-valuetext={unset ? t("No answer yet") : `${value}${task.unit ? ` ${task.unit}` : ""}`}
                 onChange={(e) => pick(e.target.value)}
                 // A click on the middle of the track does not change the value of an unset
                 // slider, so no change event fires; the release sets it.
@@ -211,7 +213,7 @@ export function TaskAnswerForm({
               )}
             </div>
             <button type="submit" className="btn primary" disabled={busy || !stepsGateOk || unset}>
-              Submit
+              {t("Submit")}
             </button>
           </>
         );
@@ -220,7 +222,10 @@ export function TaskAnswerForm({
       {task.type === "number_input" && (
         <>
           <label className="field" style={{ maxWidth: 220 }}>
-            <span className="muted small">Your answer{task.unit ? ` (${task.unit})` : ""}</span>
+            <span className="muted small">
+              {t("Your answer")}
+              {task.unit ? ` (${task.unit})` : ""}
+            </span>
             <input
               type="number"
               min={task.min ?? undefined}
@@ -233,7 +238,7 @@ export function TaskAnswerForm({
             />
           </label>
           <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-            Submit
+            {t("Submit")}
           </button>
         </>
       )}
@@ -250,7 +255,7 @@ export function TaskAnswerForm({
             required
           />
           <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-            Submit
+            {t("Submit")}
           </button>
         </>
       )}
@@ -259,7 +264,7 @@ export function TaskAnswerForm({
         <div className="va-answer">
           {task.answer?.type === "text" && (
             <label className="field">
-              <span className="muted small">Your answer</span>
+              <span className="muted small">{t("Your answer")}</span>
               <textarea
                 value={typeof value === "string" ? value : ""}
                 onChange={(e) => setValue(e.target.value)}
@@ -270,22 +275,22 @@ export function TaskAnswerForm({
           )}
           {task.answer?.type === "capture_state" && (
             <p className="muted small">
-              When you submit, the value of <code>{task.answer.world_state_key}</code> is captured automatically
-              from the VA.
+              {t("When you submit, the value of")} <code>{task.answer.world_state_key}</code>{" "}
+              {t("is captured automatically from the VA.")}
             </p>
           )}
           {(!task.answer || (task.answer.type !== "text" && task.answer.type !== "capture_state")) && (
-            <p className="muted small">Click when you are done with this task.</p>
+            <p className="muted small">{t("Click when you are done with this task.")}</p>
           )}
           <button type="submit" className="btn primary" disabled={busy || !stepsGateOk}>
-            Done with this task
+            {t("Done with this task")}
           </button>
         </div>
       )}
 
       {task.optional && (
         <button type="button" className="btn ghost" disabled={busy} onClick={() => onSubmit("skip", null)}>
-          Skip
+          {t("Skip")}
         </button>
       )}
     </form>

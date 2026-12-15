@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import { useT } from "../../lib/i18n";
 import { ParticipantCard } from "../components/ParticipantCard";
 
 export function InterruptedView() {
+  const t = useT();
   return (
     <ParticipantCard centered>
       <div className="p-icon-circle warn">
@@ -10,16 +12,17 @@ export function InterruptedView() {
           <path d="M12 8v5M12 16h.01" />
         </svg>
       </div>
-      <h1 style={{ marginTop: 0 }}>This session was interrupted</h1>
+      <h1 style={{ marginTop: 0 }}>{t("This session was interrupted")}</h1>
       <p>
-        The study platform restarted while your session was active, and the visual analytics system did not
-        survive. Your answers so far have been kept.
+        {t(
+          "The study platform restarted while your session was active, and the visual analytics system did not survive. Your answers so far have been kept.",
+        )}
       </p>
       <p className="muted small" style={{ marginTop: 12 }}>
-        Ask your researcher for a new access code to start a fresh session.
+        {t("Ask your researcher for a new access code to start a fresh session.")}
       </p>
       <Link to="/" className="btn primary" style={{ marginTop: 18 }}>
-        Back to start
+        {t("Back to start")}
       </Link>
     </ParticipantCard>
   );

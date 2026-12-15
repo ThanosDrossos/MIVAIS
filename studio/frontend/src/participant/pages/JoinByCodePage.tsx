@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiPost, ApiError } from "../../lib/api";
+import { useT } from "../../lib/i18n";
 import type { NextResponse } from "../../lib/types";
 import { ParticipantCard } from "../components/ParticipantCard";
 
@@ -9,6 +10,7 @@ export function JoinByCodePage() {
   const { code } = useParams();
   const [search] = useSearchParams();
   const navigate = useNavigate();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,9 +35,9 @@ export function JoinByCodePage() {
   if (error) {
     return (
       <ParticipantCard>
-        <div className="alert error">{error}</div>
+        <div className="alert error">{t(error)}</div>
         <Link to="/" className="btn ghost">
-          Back
+          {t("Back")}
         </Link>
       </ParticipantCard>
     );
@@ -43,7 +45,7 @@ export function JoinByCodePage() {
 
   return (
     <ParticipantCard centered>
-      <p className="muted">Joining…</p>
+      <p className="muted">{t("Joining…")}</p>
     </ParticipantCard>
   );
 }

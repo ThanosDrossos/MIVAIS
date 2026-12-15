@@ -1,3 +1,4 @@
+import { useT } from "../../lib/i18n";
 import type { HRStatus } from "../lib/heartRateMonitor";
 
 const LABELS: Record<HRStatus, string> = {
@@ -11,8 +12,9 @@ const LABELS: Record<HRStatus, string> = {
 };
 
 export function BiometricIndicator({ status, bpm }: { status: HRStatus; bpm: number | null }) {
+  const t = useT();
   if (status === "idle") return null;
-  const label = status === "connected" && bpm != null ? `${bpm} bpm` : LABELS[status];
+  const label = status === "connected" && bpm != null ? t("{bpm} bpm", { bpm }) : t(LABELS[status]);
   return (
     <div className="biometric-indicator" data-state={status}>
       <span className="biometric-heart">♥</span>
