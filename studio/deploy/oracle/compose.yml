@@ -76,6 +76,11 @@ services:
       STUDIO_ENVIRONMENT: production
       STUDIO_WHISPER_WORKER_ENABLED: "false"
       HOME: /tmp
+      # /api/lab: sensor tokens on a Cloudflare Access login, for the shared lab PC (studio/api/lab.py).
+      # The Access application "MIVAIS lab" guards studio.thanosdrossos.com/api/lab; its AUD tag is
+      # sent in every login and is no secret.
+      STUDIO_LAB_ACCESS_TEAM_DOMAIN: https://purple-snowflake-6ec8.cloudflareaccess.com
+      STUDIO_LAB_ACCESS_AUD: d38dcf08378669573e7843d5ed8991f30cab7c511b49247bb8ebaeeaec0a522d
     volumes:
       - studio-data:/app/data
       - studio-studies:/app/studies
