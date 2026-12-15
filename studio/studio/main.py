@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from studio import db
-from studio.api import admin, audio, biometric, i18n, participant, public, sensor, setup, shared, video
+from studio.api import admin, audio, biometric, i18n, lab, participant, public, sensor, setup, shared, video
 from studio.audio.transcribe import whisper_worker
 from studio.orchestrator import ws_collector
 from studio.orchestrator.va_spawner import va_spawner
@@ -93,6 +93,7 @@ def create_app() -> FastAPI:
     app.include_router(video.router)         # /ingest/video-chunk, /admin/sessions/*/video
     app.include_router(biometric.router)     # /ingest/biometric-chunk
     app.include_router(sensor.router)        # /ingest/sensor-chunk — external sensor sources
+    app.include_router(lab.router)           # /api/lab/* — sensor tokens on a Cloudflare Access login
     app.include_router(public.router)        # /api/v1/* — read-only API for external tools
     app.include_router(shared.router)        # /api/shared/* — token-gated read-only replay
 

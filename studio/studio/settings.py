@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me"
     jwt_ttl_minutes: int = 60 * 12
 
+    # A lab computer's gaze adapter may mint sensor tokens through /api/lab after a
+    # Cloudflare Access login, without the admin login (studio/api/lab.py). Off unless the
+    # first two are set.
+    lab_access_team_domain: str = ""   # https://<team>.cloudflareaccess.com
+    lab_access_aud: str = ""           # the Access application's AUD tag
+    lab_access_emails: str = ""        # comma-separated; empty: whoever the policy lets in
+
     # File system
     data_dir: Path = Path("./data")
     studies_dir: Path = Path("./studies")
