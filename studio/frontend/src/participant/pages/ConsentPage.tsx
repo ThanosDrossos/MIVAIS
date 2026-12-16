@@ -54,7 +54,6 @@ export function ConsentPage() {
 
   return (
     <ParticipantCard wide>
-      <p className="muted small p-eyebrow">{t("Consent")}</p>
       <h1 style={{ marginTop: 4 }}>{study.name}</h1>
 
       <div className="p-prose" dangerouslySetInnerHTML={{ __html: html }} />

@@ -286,7 +286,6 @@ export function TaskPage() {
             </div>
             <aside className="va-side">
               <div className="va-side-scroll">
-                <p className="task-eyebrow">{task.id}</p>
                 {taskVideo}
                 {promptBody}
                 {answerForm}
@@ -302,7 +301,6 @@ export function TaskPage() {
         ) : (
           <div className="task-body classic">
             <section className="task-prompt">
-              <p className="task-eyebrow">{task.id}</p>
               {taskVideo}
               {promptBody}
             </section>

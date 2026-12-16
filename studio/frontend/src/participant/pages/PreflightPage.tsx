@@ -73,7 +73,6 @@ export function PreflightPage() {
 
   return (
     <ParticipantCard wide>
-      <p className="muted small p-eyebrow">{t("System check")}</p>
       <h1 style={{ marginTop: 4 }}>{data.study?.name ?? t("Join a study")}</h1>
       <p className="muted">{t("Before you join, we'll verify a few things your browser needs.")}</p>
 
