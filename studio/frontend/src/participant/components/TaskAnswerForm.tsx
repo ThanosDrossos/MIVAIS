@@ -121,10 +121,6 @@ export function TaskAnswerForm({
       {task.type === "likert" && task.scale && (
         <>
           <div className="likert">
-            <div className="likert-scale-head">
-              <span className="muted small">{task.scale.min_label}</span>
-              <span className="muted small">{task.scale.max_label}</span>
-            </div>
             {(task.items || []).map((item) => {
               const scores = (value && typeof value === "object" && !Array.isArray(value) ? value : {}) as Record<
                 string,
@@ -134,22 +130,28 @@ export function TaskAnswerForm({
                 <fieldset key={item.id} className="likert-row">
                   <legend>
                     {item.label}
-                    {item.description && <span className="muted small"> — {item.description}</span>}
+                    {item.description && <span className="likert-description"> — {item.description}</span>}
                   </legend>
-                  <div className="likert-buttons">
-                    {rangeInclusive(task.scale!.min, task.scale!.max, task.scale!.step).map((v) => (
-                      <label key={v} className={scores[item.id] === v ? "selected" : ""}>
-                        <input
-                          type="radio"
-                          name={`likert__${item.id}`}
-                          value={v}
-                          required
-                          checked={scores[item.id] === v}
-                          onChange={() => setValue((prev) => ({ ...(prev as Record<string, number>), [item.id]: v }))}
-                        />
-                        <span>{v}</span>
-                      </label>
-                    ))}
+                  {/* The scale's two ends beside its first and last point on every row, so that each
+                      row reads at a glance which end means what. */}
+                  <div className="likert-line">
+                    <span className="scale-anchor scale-anchor-low">{task.scale!.min_label}</span>
+                    <div className="likert-buttons">
+                      {rangeInclusive(task.scale!.min, task.scale!.max, task.scale!.step).map((v) => (
+                        <label key={v} className={scores[item.id] === v ? "selected" : ""}>
+                          <input
+                            type="radio"
+                            name={`likert__${item.id}`}
+                            value={v}
+                            required
+                            checked={scores[item.id] === v}
+                            onChange={() => setValue((prev) => ({ ...(prev as Record<string, number>), [item.id]: v }))}
+                          />
+                          <span>{v}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <span className="scale-anchor scale-anchor-high">{task.scale!.max_label}</span>
                   </div>
                 </fieldset>
               );
@@ -174,14 +176,14 @@ export function TaskAnswerForm({
           <>
             <div className="slider-field">
               <div className="likert-scale-head">
-                <span className="muted small">{task.min_label || String(lo)}</span>
+                <span className="scale-anchor">{task.min_label || String(lo)}</span>
                 {task.show_value !== false && (
                   <strong className="slider-value">
                     {unset ? (task.start_unset ? "–" : task.default_value ?? "") : value}
                     {task.unit && !unset ? ` ${task.unit}` : ""}
                   </strong>
                 )}
-                <span className="muted small">{task.max_label || String(hi)}</span>
+                <span className="scale-anchor">{task.max_label || String(hi)}</span>
               </div>
               <input
                 type="range"
